@@ -35,6 +35,8 @@ If you're manipulating the data yourself, you can access each byte in the BinStr
     Console.WriteLine(sum); // 150
 ```
 
+The `Length` property indicates the length of the string. The `Count` property functions identically; it is required for `ICollection<byte>` support.
+
 # How to compare BinStrings
 
 BinStrings implement the `Equals` and `GetHashCode` methods, so those can be used to check two BinStrings for equality. There is an overload of `Equals` for comparing to another BinString as opposed to the default `System.Object`. A BinString won't equal any object that isn't itself a BinString.
