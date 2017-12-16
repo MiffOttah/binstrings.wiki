@@ -16,11 +16,13 @@ To create a BinString from Base64 or hexidecimal encoding, use the `BinString.Fr
 
 Another overload of `BinString.FromBytes` lets you specify a BinString by passing each byte individually.
 
-Lastly, if you already have an array of bytes, you can just use the `BinString(byte[] data)` constructor, or just cast the array to a BinString. If you have some other type of `IEnumerable<byte>`, you'll have to convert it to an array; I recommend [using LINQ](https://docs.microsoft.com/en-us/dotnet/api/system.linq.enumerable.toarray).
+If you already have an array of bytes, you can just use the `BinString(byte[] data)` constructor, or just cast the array to a BinString. If you have some other type of `IEnumerable<byte>`, you'll have to convert it to an array; I recommend [using LINQ](https://docs.microsoft.com/en-us/dotnet/api/system.linq.enumerable.toarray).
+
+The static `BinString.Join` method will combine a sequence of BinStrings into one. The optional `glue` parameter will be inserted between each part.
 
 # How to get data out of a BinString
 
-The easiest way is to do nothing: BinStrings implicitly cast to byte arrays, so you can just directly pass it to your favorite `byte[]` methods.
+The easiest way is to do nothing: BinStrings implicitly cast to byte arrays, so you can just directly pass it to your favorite methods that expect a `byte[]`.
 
 If you're manipulating the data yourself, you can access each byte in the BinString by index, or enumerate over it.
 
@@ -45,6 +47,8 @@ Like text strings, BinStrings can be compared relatively. You can do this with t
 
 The `GetHashCode` function computes a [FNV-1a hash](https://en.wikipedia.org/wiki/Fowler–Noll–Vo_hash_function) of the BinString's binary data and returns the lower 32 bits as an integer. This hash is designed to be quick, not cryptographically secure. If you want a cryptographically secure hash, check out [.NET's standard cryptography functions](https://docs.microsoft.com/en-us/dotnet/api/system.security.cryptography).
 
+The static `IsNullOrEmpty` function operates similarly to the text string function: it will return true if the parameter is null or an empty (zero-length) BinString, and false otherwise.
+
 # ToString
 
 You can create various text representations of a BinString using the `ToString` method. BinStrings are `IFormattable`, so you can use them in [Interpolated Strings](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interpolated-strings) or `String.Format`.
@@ -57,5 +61,54 @@ You can create various text representations of a BinString using the `ToString` 
 | `e` or `E`    | Backslash encoding. All bytes from 0x21 to 0x7e, except 0x5c, 0x22, and 0x27 (ASCII `\\`, `"` and `'`) are repersented by their ASCII characters. 0x5c, is repersented by two backslashes (`\\\\`). All other bytes are repersented with a `\\x`, followed by two hexidecimal characters.  | `Test\x0d\x0a` |
 | `64`          | Base64 encoding. | `VGVzdA0K` |
 
+Passing the general format string (`g` or `G`), no format string, null, or an empty string will default to `x`. BinStrings also have three methods, `ToBase64String`, `ToUrlString`, and `ToEscapedString`, that provide the behavior of the `64`, `U`, and `E` format specifiers respectively.
 
+There is also an overload of `ToString` for creating text strings from binary strings via a character encoding.
 
+```c#
+var source = "Hello, world!";
+var bin = BinString.FromTextString(source, Encoding.UTF8);
+Assert.AreEqual(source, bin.ToString(Encoding.UTF8));
+```
+
+# BinString Operations
+
+Like `System.String`, the operations on a BinString don't mutate the original, but instead return a new BinString.
+
+BinStrings support the addition operator (`+`) for concatenation. You can concatenate two BinStrings, or a BinString and a byte.
+
+```c#
+var foo = BinString.FromBytes(1, 2, 3);
+var bar = BinString.FromBytes(4, 5, 6);
+Assert.AreEqual(BinString.FromBytes(1, 2, 3, 4, 5, 6), foo + bar);
+```
+
+You can repeat a BinString a specified number of times by using the `Repeat` method or the `*` operator.
+
+```c#
+var shortStr = BinString.FromTextString("Test", Encoding.ASCII);
+var repeated = shortStr * 4;
+Assert.AreEqual("TestTestTestTest", repeated.ToString(Encoding.ASCII));
+```
+
+Many of the BinString operations mimic those for text strings. You can use the `Insert` method to insert another byte or BinString at a specified index. You can use `PadLeft` and `PadRight` to pad the string to a specified length. You can use `Substring` or `Remove` to take only part of the string. The `Trim`, `TrimLeft`, and `TrimRight` methods will let you trim padding from the string.
+
+# Searching a BinString
+
+BinStrings are easily searchable for certain bytes or byte sequences.
+
+The easiest way to search a BinString is with the `IndexOf` method. If it finds the parameter in the string, it will return the index, otherwise it returns `-1`. This method uses a naive iteration for the single-byte version and the [Boyer-Moore algorithm](https://en.wikipedia.org/wiki/Boyer%E2%80%93Moore_string_search_algorithm) for finding substrings.
+
+If you have to repeatedly search for a specific substring in BinStrings, then it is recommended to use the [[BinBoyerMoore]] class to take advantage of the Boyer-Moore algorithm's preprocessing.
+
+You can use either the static or instance `Replace` methods to replace a substring with another. The needle and replacement substrings do not have to be the same length.
+
+The `Split` method will split up a BinString on a specified needle, like the identically named text string method.
+
+# Converting
+
+BinStrings can be converted to standard numeric types using the various `IConvertable` methods or the `System.Convert` class. This interprets the binary data as a 8, 16, 32, or 64 bit integer or a 32 or 64 bit floating point via the `System.BitConverter` class. Therefore, it is affected by the endianness of the system. See the [BitConverter docs](https://docs.microsoft.com/en-us/dotnet/api/system.bitconverter) for more information.
+
+The BinString must have either the correct number of bytes or be empty to be converted. (Empty BinStrings will be converted to 0.) All other lengths will result in an `System.OverflowException` being thrown.
+
+Numerics can be converted to BinStrings with [[extension methods|BinStringExtensionMethods]].
