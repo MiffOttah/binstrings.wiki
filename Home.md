@@ -9,4 +9,5 @@ The main class for this library is [[BinString]], but others exist.
 * [[MiffTheFox.BinString|BinString]]
 * [[MiffTheFox.BinStringBuilder|BinStringBuilder]]
 * [[MiffTheFox.BinStringExtensionMethods|BinStringExtensionMethods]]
+* [[MiffTheFox.BinStringTypeConverter|BinStringTypeConverter]]
 

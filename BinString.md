@@ -16,6 +16,8 @@ To create a BinString from Base64 or hexidecimal encoding, use the `BinString.Fr
 
 Another overload of `BinString.FromBytes` lets you specify a BinString by passing each byte individually.
 
+To create a BinString from URL or escaped encoding (such as produced by `BinString.ToUrlString` or `BinString.ToEscapedString`), use the static `BinString.FromUrlString` and `BinString.FromEscapedString` methods.
+
 If you already have an array of bytes, you can just use the `BinString(byte[] data)` constructor, or just cast the array to a BinString. If you have some other type of `IEnumerable<byte>`, you'll have to convert it to an array; I recommend [using LINQ](https://docs.microsoft.com/en-us/dotnet/api/system.linq.enumerable.toarray).
 
 The static `BinString.Join` method will combine a sequence of BinStrings into one. The optional `glue` parameter will be inserted between each part.
@@ -61,7 +63,9 @@ You can create various text representations of a BinString using the `ToString` 
 | `s` or `S`    | Same as `x`, except the separator is a space. Since format strings cannot end in spaces, this can be used to produce space-separated hex. | `54 65 73 74 0d 0a` |
 | `u` or `U`    | URL encoding. All bytes from 0x21 to 0x7e, except 0x2b (ASCII `%`) are repersented by their ASCII characters. All other bytes are repersented with a `%`, followed by two hexidecimal characters. This is similar to the URL encoding specified by [RFC 1738](https://tools.ietf.org/html/rfc1738). | `Test%0d%0a`
 | `e` or `E`    | Backslash encoding. All bytes from 0x21 to 0x7e, except 0x5c, 0x22, and 0x27 (ASCII `\\`, `"` and `'`) are repersented by their ASCII characters. 0x5c, is repersented by two backslashes (`\\\\`). All other bytes are repersented with a `\\x`, followed by two hexidecimal characters.  | `Test\x0d\x0a` |
+| `q` or `Q`    | Quoted-Printable encoding. | `Test=0d=0a` |
 | `64`          | Base64 encoding. | `VGVzdA0K` |
+| `85`          | ASCII-85 encoding. | `<~<+U,m%13~>` |
 
 Passing the general format string (`g` or `G`), no format string, null, or an empty string will default to `x`. BinStrings also have three methods, `ToBase64String`, `ToUrlString`, and `ToEscapedString`, that provide the behavior of the `64`, `U`, and `E` format specifiers respectively.
 
@@ -72,6 +76,22 @@ var source = "Hello, world!";
 var bin = BinString.FromTextString(source, Encoding.UTF8);
 Assert.AreEqual(source, bin.ToString(Encoding.UTF8));
 ```
+
+# Advanced String Conversion
+
+The `ToUrlString` and `ToEscapedString` methods will provide the same functionality as the `u` and `e` format strings.
+
+The `ToAscii85String` function will encode the BinString using [Ascii85 (Base85)](https://en.wikipedia.org/wiki/Ascii85). The `lineLength` parameter will indicate how many characters per line. If a negative argument is passed, there will be no linebreaks inserted.
+
+The `FromAscii85String` will decode Ascii85 text into a BinString.
+
+The `ToQuotedPrintableString` function will encode the BinString using [Quoted-Printable encoding](https://en.wikipedia.org/wiki/Quoted-printable). You can control the formatting options via the `QuotedPrintableFormattingOptions` enumeration, providing any combination of options.
+
+* `QuotedPrintableFormattingOptions.LowerCaseHex` - If specified, hexadecimal numbers will be in lower case. If omitted, hexadecimal numbers will be in upper case.
+* `QuotedPrintableFormattingOptions.KeepNewlines` - If specified, any byte sequence that maps to a newline will be preserved in the output string. If omitted, those sequences will be encoded.
+* `QuotedPrintableFormattingOptions.DontEnforceLineLengthLimit` - If specified, the output will only contain newlines as speciifed by the KeepNewLines flag. If omitted, newlines will be added to keep the total length of each line under 76 characters, as specified by MIME.
+
+The `Uuencode` method can be used to create a UNIX uuencode file with the contents of the binary string, whereas the `Uudecode` method can parse these files. The encoder requires providing a filename to be encoded, as well as an optional set of UNIX permissions. The decoder in this library ignores these points of data.
 
 # BinString Operations
 
