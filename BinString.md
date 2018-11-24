@@ -57,17 +57,17 @@ The static `IsNullOrEmpty` function operates similarly to the text string functi
 
 You can create various text representations of a BinString using the `ToString` method. BinStrings are `IFormattable`, so you can use them in [Interpolated Strings](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interpolated-strings) or `String.Format`.
 
-| Format String | Description | Example |
-| ------------- | ----------- | ------- |
-| `x` or `X`    | Hexadecimal encoding. Each byte is written as two characters of hex. If the format string is followed by a string, that string will be used as separator. Otherwise, there will be no separator. A capital X produces uppercase hex, and a lowercase x produces lowercase. | `546573740d0a` |
-| `s` or `S`    | Same as `x`, except the separator is a space. Since format strings cannot end in spaces, this can be used to produce space-separated hex. | `54 65 73 74 0d 0a` |
-| `u` or `U`    | URL encoding. All bytes from 0x21 to 0x7e, except 0x2b (ASCII `%`) are repersented by their ASCII characters. All other bytes are repersented with a `%`, followed by two hexidecimal characters. This is similar to the URL encoding specified by [RFC 1738](https://tools.ietf.org/html/rfc1738). | `Test%0d%0a`
-| `e` or `E`    | Backslash encoding. All bytes from 0x21 to 0x7e, except 0x5c, 0x22, and 0x27 (ASCII `\\`, `"` and `'`) are repersented by their ASCII characters. 0x5c, is repersented by two backslashes (`\\\\`). All other bytes are repersented with a `\\x`, followed by two hexidecimal characters.  | `Test\x0d\x0a` |
-| `q` or `Q`    | Quoted-Printable encoding. | `Test=0d=0a` |
-| `64`          | Base64 encoding. | `VGVzdA0K` |
-| `85`          | ASCII-85 encoding. | `<~<+U,m%13~>` |
+| Format String | Description | Example | Also provided by |
+| ------------- | ----------- | ------- | ---------------- |
+| `x` or `X`    | Hexadecimal encoding. Each byte is written as two characters of hex. If the format string is followed by a string, that string will be used as separator. Otherwise, there will be no separator. A capital X produces uppercase hex, and a lowercase x produces lowercase. | `546573740d0a` | *(n/a)* |
+| `s` or `S`    | Same as `x`, except the separator is a space. Since format strings cannot end in spaces, this can be used to produce space-separated hex. | `54 65 73 74 0d 0a` | *(n/a)* |
+| `u` or `U`    | URL encoding. All bytes from 0x21 to 0x7e, except 0x2b (ASCII `%`) are repersented by their ASCII characters. All other bytes are repersented with a `%`, followed by two hexidecimal characters. This is similar to the URL encoding specified by [RFC 1738](https://tools.ietf.org/html/rfc1738). | `Test%0d%0a` | `ToUrlString` |
+| `e` or `E`    | Backslash encoding. All bytes from 0x21 to 0x7e, except 0x5c, 0x22, and 0x27 (ASCII `\\`, `"` and `'`) are repersented by their ASCII characters. 0x5c, is repersented by two backslashes (`\\\\`). All other bytes are repersented with a `\\x`, followed by two hexidecimal characters.  | `Test\x0d\x0a` | `ToEscapedString` |
+| `q` or `Q`    | Quoted-Printable encoding. | `Test=0d=0a` | `ToQuotedPrintableString` |
+| `64`          | Base64 encoding. | `VGVzdA0K` | `ToBase64String` |
+| `85`          | ASCII-85 encoding. | `<~<+U,m%13~>` | `ToAscii85String` |
 
-Passing the general format string (`g` or `G`), no format string, null, or an empty string will default to `x`. BinStrings also have three methods, `ToBase64String`, `ToUrlString`, and `ToEscapedString`, that provide the behavior of the `64`, `U`, and `E` format specifiers respectively.
+Passing the general format string (`g` or `G`), no format string, null, or an empty string will default to `x`.
 
 There is also an overload of `ToString` for creating text strings from binary strings via a character encoding.
 
@@ -127,9 +127,30 @@ You can use either the static or instance `Replace` methods to replace a substri
 
 The `Split` method will split up a BinString on a specified needle, like the identically named text string method.
 
-# Converting
+# Converting BinStrings to and from numeric types
 
-BinStrings can be converted to standard numeric types using the various `IConvertable` methods or the `System.Convert` class. This interprets the binary data as a 8, 16, 32, or 64 bit integer or a 32 or 64 bit floating point via the `System.BitConverter` class. Therefore, it is affected by the endianness of the system. See the [BitConverter docs](https://docs.microsoft.com/en-us/dotnet/api/system.bitconverter) for more information.
+BinStrings of an apporopriate length can be converted to standard .NET integer types (and vice versa). By passing the appropriate value of the `MiffTheFox.IntegerEndianess` enumeration, the endianess (order) can be specified, unlike with `System.BitConverter`.
+
+The following methods can be used for conversion this way. Each "To" method is an instance method on the BinString, and takes a single optional `IntegerEndianess` parameter. Each "From" method is a static mehod on the BinString type, and takes two parameters: the number to be converted into a BinString and, optionally, the endianess. If the endianess is not specified, it defaults to `IntegerEndianess.Native`.
+
+| Numeric type | C# name | VB.NET name | BinString form length | Convert To | Convert From |
+| ------------ | ------- | ----------- | --------------------- | ---------- | ------------ |
+| `System.Int16` | `short` | `Short` | 2 | `BinString.ToInt16` | `BinString.FromInt16` |
+| `System.UInt16` | `ushort` | `UShort` | 2 | `BinString.ToUInt16` | `BinString.FromUInt16` |
+| `System.Int32` | `int` | `Integer` | 4 | `BinString.ToInt32` | `BinString.FromInt32` |
+| `System.UInt32` | `uint` | `UInteger` | 4 | `BinString.ToUInt32` | `BinString.FromUInt32` |
+| `System.Int64` | `long` | `Long` | 8 | `BinString.ToInt64` | `BinString.FromInt64` |
+| `System.UInt64` | `ulong` | `ULong` | 8 | `BinString.ToUInt64` | `BinString.FromUInt64` |
+
+The `IntegerEndianess` enumeration supports the following values.
+
+| Value | Description |
+| ----- | ----------- |
+| `Native` | The native endianess used by the platform. |
+| `BigEndian` | Big-endian, with the most significant byte first and the least significant byte last. |
+| `LittleEndian` | Little-endian, with the least significant byte first and the most significant byte last. |
+
+BinStrings can be also converted to standard numeric types using the various `IConvertable` methods or the `System.Convert` class. This interprets the binary data as a 8, 16, 32, or 64 bit integer or a 32 or 64 bit floating point via the `System.BitConverter` class. Therefore, it is affected by the endianness of the system. See the [BitConverter docs](https://docs.microsoft.com/en-us/dotnet/api/system.bitconverter) for more information.
 
 The BinString must have either the correct number of bytes or be empty to be converted. (Empty BinStrings will be converted to 0.) All other lengths will result in an `System.OverflowException` being thrown.
 
